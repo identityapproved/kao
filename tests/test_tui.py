@@ -1,6 +1,8 @@
 import unittest
 
-from kao.tui import cell_spans, face_x, grid_layout, grid_move, handle_key
+from kao.draw import box_rows, clean, label_bytes, placements
+from kao.keys import handle_key
+from kao.layout import Grid, cell_spans, centre, chip_rects, grid_layout, grid_move
 
 
 def state(**kw):
@@ -169,14 +171,56 @@ class TestTUIHelpers(unittest.TestCase):
         self.assertEqual(cells, [(0, 8), (11, 8), (22, 8), (33, 7)])
         self.assertEqual(cells[-1][0] + cells[-1][1], 40)
 
-    def test_face_x_centres(self):
-        cells = [(0, 8), (11, 8), (22, 8), (33, 7)]
-        self.assertEqual(face_x(cells, 0, 1, 4), 2)
-        self.assertEqual(face_x(cells, 1, 1, 5), 12)
-        # spanning cells 1-2 (x 11..30) with a 10-wide face
-        self.assertEqual(face_x(cells, 1, 2, 10), 15)
+    def test_centre(self):
+        self.assertEqual(centre(0, 8, 4), 2)
+        self.assertEqual(centre(11, 19, 10), 15)
         # wider than its slot: never left of the slot
-        self.assertEqual(face_x(cells, 3, 1, 12), 33)
+        self.assertEqual(centre(33, 7, 12), 33)
+
+    def test_chip_grid_pads_items(self):
+        # median 5 + pad 4 -> 9-wide cells, 3 in 30 columns; 12 + 4 spans 2 cells
+        grid = Grid([5, 12, 5, 3, 5, 40], 30, gap=0, pad=4)
+        grid.extend(index=grid.n - 1)
+        self.assertEqual(grid.cell, 9)
+        self.assertEqual(grid.pos, [(0, 0, 1), (0, 1, 2), (1, 0, 1), (1, 1, 1), (1, 2, 1), (2, 0, 3)])
+
+    def test_chip_rects(self):
+        grid = Grid([5, 12, 5, 3, 5, 40], 30, gap=0, pad=4)
+        grid.extend(index=grid.n - 1)
+        cells = cell_spans(30, grid.ncells, gap=0)
+        self.assertEqual(cells, [(0, 10), (10, 10), (20, 10)])
+        self.assertEqual(chip_rects(grid, cells, 0, 1), [(0, 0, 0, 10), (1, 0, 10, 20)])
+        # scrolled by one row: row offsets restart at 0, past the last row nothing
+        self.assertEqual(
+            chip_rects(grid, cells, 1, 5),
+            [(2, 0, 0, 10), (3, 0, 10, 10), (4, 0, 20, 10), (5, 1, 0, 30)],
+        )
+
+    def test_box_rows(self):
+        self.assertEqual(box_rows(4, 3), ["\u250c\u2500\u2500\u2510", "\u2502  \u2502", "\u2514\u2500\u2500\u2518"])
+        heavy = box_rows(4, 3, heavy=True)
+        self.assertEqual((heavy[0][0], heavy[1][-1], heavy[2][-1]), ("\u250f", "\u2503", "\u251b"))
+        top = box_rows(20, 2, title="search")[0]
+        self.assertEqual(top, "\u250c\u2500 search " + "\u2500" * 9 + "\u2510")
+        self.assertTrue(all(len(r) == 20 for r in box_rows(20, 5, title="x" * 50)))
+        self.assertEqual(box_rows(1, 3), [])
+
+    def test_label_bytes_absolute(self):
+        def cup(y, x):
+            return b"<%d,%d>" % (y, x)
+
+        places = placements(4, 1, [(0, 0, 0, 9), (1, 1, 9, 9)], lambda i: (["ab", "\u00e9"][i], [2, 1][i]), 1)
+        self.assertEqual(places, [(5, 1, 9, "ab", 2, False), (8, 10, 9, "\u00e9", 1, True)])
+        out = label_bytes(places, cup, (b"R", b"D", b"S"))
+        # blank the inside, label centred, right border resent: all with absolute moves
+        self.assertEqual(
+            out,
+            b"<5,2>R       <5,4>abR<5,9>D\xe2\x94\x82R"
+            b"<8,11>R       <8,14>S\xc3\xa9R<8,18>S\xe2\x94\x83R",
+        )
+
+    def test_clean_control_chars(self):
+        self.assertEqual(clean("(\x1b[2J^_^\x9b)"), "(?[2J^_^?)")
 
 
 if __name__ == "__main__":
