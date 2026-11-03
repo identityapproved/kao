@@ -15,7 +15,7 @@ def run(initial_query="", db=None):
     from kao import actions, draw
     from kao.keys import adjust_scroll, clamp_cursor, handle_key
     from kao.layout import Grid, cell_spans, chip_rects
-    from kao.search import search
+    from kao.search import search, search_tags
 
     result = {"text": "", "yanked": False}
     cancelled = {"value": False}
@@ -37,57 +37,76 @@ def run(initial_query="", db=None):
         # insert/delete-char would shift label text that ncurses does not know about
         stdscr.idcok(False)
 
-        query = initial_query or ""
+        # one state per view; both reuse the same layout, chips and keys
+        views = {"faces": {"query": initial_query or ""}, "tags": {"query": ""}}
+        for v in views.values():
+            v.update(mode="insert", cursor=0, scroll=0, cache_key=None, results=[], layout_key=None, grid=None, cells=[(0, 1)])
+        name = "faces"
         category = None
-        cursor = 0
-        scroll = 0
-        mode = "insert"
         pending = ""
         message = ""
-        cache_key = None
-        results = []
-        layout_key = None
-        grid = None
-        cells = [(0, 1)]
         yanked_stay_message = ""
 
+        # labels on the terminal from the last frame (outside ncurses), the screen size and cursor then
+        shown, shown_size, shown_at = [], None, (0, 0)
+
+        def tag_label(t):
+            return "%s %d" % (db.words()[t], db.tag_count(t))
+
         while True:
-            if cache_key != (query, category):
-                cache_key = (query, category)
-                results = search(query, db, category=category)
-            cursor = clamp_cursor(cursor, len(results))
+            view = views[name]
+            faces = name == "faces"
+            query, mode = view["query"], view["mode"]
+            cache_key = (query, category) if faces else query
+            if view["cache_key"] != cache_key:
+                view["cache_key"] = cache_key
+                view["results"] = search(query, db, category=category) if faces else search_tags(query, db)
+            results = view["results"]
+            cursor = clamp_cursor(view["cursor"], len(results))
             h, w = stdscr.getmaxyx()
             # search pane rows 0-2, results pane rows 3..h-2 (3 rows per chip row), status row h-1
             visible = max((h - 6) // 3, 1)
             inner = max(w - 2, 1)
-            if layout_key != (cache_key, w):
-                layout_key = (cache_key, w)
-                # a range (empty query) indexes the width bytes directly
-                widths = db.widths if isinstance(results, range) else [db.widths[i] for i in results]
-                grid = Grid(widths, inner, gap=0, pad=4)
-                cells = cell_spans(inner, grid.ncells, gap=0)
+            if view["layout_key"] != (cache_key, w):
+                view["layout_key"] = (cache_key, w)
+                if not faces:
+                    widths = [len(tag_label(t)) for t in results]
+                elif isinstance(results, range):
+                    # a range (empty query) indexes the width bytes directly
+                    widths = db.widths
+                else:
+                    widths = [db.widths[i] for i in results]
+                view["grid"] = Grid(widths, inner, gap=0, pad=4)
+                view["cells"] = cell_spans(inner, view["grid"].ncells, gap=0)
+            grid, cells = view["grid"], view["cells"]
             grid.extend(index=cursor)
             pos = grid.pos
             # rows past the cursor so page keys and the scrolled view have their targets packed
             grid.extend(row=(pos[cursor][0] if pos else 0) + 2 * visible + 1)
             nrows = grid.row + 1 if grid.done() else None
-            scroll = adjust_scroll(pos[cursor][0] if pos else 0, scroll, visible, nrows)
+            scroll = view["scroll"] = adjust_scroll(pos[cursor][0] if pos else 0, view["scroll"], visible, nrows)
 
             stdscr.erase()
             # the focused pane (search in INSERT, results in NORMAL) gets the selected colour
-            draw.box(stdscr, 0, 0, 3, w, selected if mode == "insert" else border, title="search")
+            draw.box(stdscr, 0, 0, 3, w, selected if mode == "insert" else border, title="search" if faces else "tags")
             draw.put(stdscr, 1, 2, ("> " + query)[: max(0, w - 4)])
-            title = "%d kaomoji  cat:%s" % (len(results), category or "all")
+            if faces:
+                title = "%d kaomoji  cat:%s" % (len(results), category or "all")
+            else:
+                title = "%d tags" % len(results)
             draw.box(stdscr, 3, 0, max(h - 4, 3), w, selected if mode == "normal" else border, title=title)
 
             def label(i):
+                if not faces:
+                    text = tag_label(results[i])
+                    return text, len(text)
                 k = results[i]
                 return db.face(k), db.widths[k]
 
             rects = [r for r in chip_rects(grid, cells, scroll, visible) if 4 + 3 * r[1] + 2 < h - 2]
             draw.chips(stdscr, 4, 1, rects, cursor, attrs)
 
-            mode_label = "-- INSERT --" if mode == "insert" else "-- NORMAL --"
+            mode_label = "-- %s%s --" % ("" if faces else "TAGS ", mode.upper())
             if pending:
                 mode_label = mode_label + " " + pending
             status = yanked_stay_message or message or mode_label
@@ -95,29 +114,49 @@ def run(initial_query="", db=None):
             message = ""
             draw.put(stdscr, h - 1, 0, status[: max(0, w - 1)])
             stdscr.move(min(1, h - 1), min(len(query) + 4, w - 1))
+            places = draw.placements(4, 1, rects, label, cursor)
+            # a resize repaints the whole screen; otherwise blank labels whose chips moved or went away
+            if shown_size == (h, w) and [p[:3] for p in shown] != [p[:3] for p in places]:
+                draw.clear_labels(shown, cup, codes, shown_at)
             stdscr.refresh()
-            draw.write_labels(stdscr, draw.placements(4, 1, rects, label, cursor), cup, codes)
+            shown_at = draw.write_labels(stdscr, places, cup, codes)
+            shown, shown_size = places, (h, w)
 
             key = stdscr.getch()
-            current = db.face(results[cursor]) if results else None
 
             state = {
                 "mode": mode,
                 "query": query,
                 "cursor": cursor,
-                "category": category,
+                "category": category if faces else None,
                 "pending": pending,
                 "count": len(results),
-                "categories": categories,
+                "categories": categories if faces else (),
                 "pos": grid.pos,
             }
             state, outcome = handle_key(state, key, visible)
-            mode = state["mode"]
-            query = state["query"]
-            cursor = state["cursor"]
-            category = state["category"]
+            view.update(mode=state["mode"], query=state["query"], cursor=state["cursor"])
             pending = state["pending"]
 
+            if not faces:
+                if outcome == "select" and results:
+                    # replace the face query with the picked tag
+                    views["faces"].update(query="tag:" + db.words()[results[cursor]], cursor=0, scroll=0, mode="normal")
+                    name = "faces"
+                elif outcome == "cancel":
+                    if key == 3:
+                        cancelled["value"] = True
+                        return
+                    name = "faces"
+                continue
+
+            category = state["category"]
+            current = db.face(results[cursor]) if results else None
+            if outcome == "tags":
+                views["tags"].update(query="", cursor=0, scroll=0, mode="insert")
+                pending = ""
+                name = "tags"
+                continue
             if outcome == "select":
                 if current:
                     result["text"] = current

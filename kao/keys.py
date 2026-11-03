@@ -161,6 +161,8 @@ def handle_key(state, key, page):
         query = ""
         cursor = 0
         pending = ""
+    elif key == ord("t"):
+        outcome = "tags"
     elif key == ord("r"):
         if count > 0:
             cursor = int.from_bytes(os.urandom(4), "big") % count

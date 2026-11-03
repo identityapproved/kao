@@ -5,7 +5,7 @@ from pathlib import Path
 
 from kao import _data
 from kao.db import DB
-from kao.search import search
+from kao.search import search, search_tags
 
 ROOT = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location("build_data", ROOT / "tools" / "build_data.py")
@@ -93,3 +93,39 @@ class TestSearch(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FakeTags:
+    def __init__(self, counts):
+        self._words = list(counts)
+        self._counts = list(counts.values())
+
+    def words(self):
+        return self._words
+
+    def tag_count(self, w):
+        return self._counts[w]
+
+
+class TestSearchTags(unittest.TestCase):
+    db = FakeTags({"cat": 5, "scared": 9, "cake": 5, "happy": 20, "cute": 30})
+
+    def names(self, query):
+        return [self.db.words()[w] for w in search_tags(query, self.db)]
+
+    def test_empty_by_count_then_name(self):
+        self.assertEqual(self.names(""), ["cute", "happy", "scared", "cake", "cat"])
+
+    def test_prefix_before_substring(self):
+        # "scared" has more faces but only contains "ca"
+        self.assertEqual(self.names(" CA "), ["cake", "cat", "scared"])
+
+    def test_no_match(self):
+        self.assertEqual(self.names("zzz"), [])
+
+    def test_real_counts(self):
+        db = DB(_data)
+        tags = search_tags("", db)
+        self.assertEqual(len(tags), len(db.words()))
+        counts = [db.tag_count(w) for w in tags]
+        self.assertEqual(counts, sorted(counts, reverse=True))

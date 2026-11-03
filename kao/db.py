@@ -24,6 +24,9 @@ class DB:
     def word_entries(self, w):
         return self.post[self.wpost[w] : self.wpost[w + 1]]
 
+    def tag_count(self, w):
+        return self.wpost[w + 1] - self.wpost[w]
+
     def category_entries(self, c):
         return self.post[self.cpost[c] : self.cpost[c + 1]]
 

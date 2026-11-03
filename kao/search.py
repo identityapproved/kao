@@ -76,3 +76,15 @@ def search(query, db, category=None, limit=None):
     # index order first, then a stable sort by score keeps ties in data order
     result = sorted(sorted(scores), key=scores.__getitem__, reverse=True)
     return result if limit is None else result[:limit]
+
+
+def search_tags(query, db):
+    # tag (word) indices: most used first; with a query, prefix matches before other substrings
+    words = db.words()
+    count = db.tag_count
+    q = query.strip().lower()
+    if not q:
+        found = range(len(words))
+    else:
+        found = [w for w, word in enumerate(words) if q in word]
+    return sorted(found, key=lambda w: (bool(q) and not words[w].startswith(q), -count(w), words[w]))

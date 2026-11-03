@@ -95,15 +95,28 @@ def raw_codes(curses):
     return cup, (get("sgr0"), get("dim"), sel)
 
 
-def write_labels(win, places, cup, codes):
-    # call right after win.refresh(); ends with the cursor where ncurses believes it is
+def _write(data):
     import os
 
-    if cup is None:
-        for y, x, width, text, tw, on in places:
-            put(win, y, x + 1, clean(text)[: max(width - 2, 0)])
-        return
-    y, x = win.getyx()
-    data = label_bytes(places, cup, codes) + cup(y, x)
     while data:
         data = data[os.write(1, data) :]
+
+
+def write_labels(win, places, cup, codes):
+    # call right after win.refresh(); ends with the cursor where ncurses believes it is, which it returns
+    y, x = win.getyx()
+    if cup is None:
+        for py, px, width, text, tw, on in places:
+            put(win, py, px + 1, clean(text)[: max(width - 2, 0)])
+        return y, x
+    _write(label_bytes(places, cup, codes) + cup(y, x))
+    return y, x
+
+
+def clear_labels(places, cup, codes, at):
+    # call before win.refresh() when the chips moved: ncurses holds blanks where these labels were,
+    # so blank them on the terminal too; `at` is the cursor position write_labels returned
+    if cup is None or not places:
+        return
+    reset = codes[0]
+    _write(b"".join(cup(y, x + 1) + reset + b" " * max(width - 2, 0) for y, x, width, _, _, _ in places) + cup(*at))

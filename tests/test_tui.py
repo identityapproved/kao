@@ -1,6 +1,6 @@
 import unittest
 
-from kao.draw import box_rows, clean, label_bytes, placements
+from kao.draw import box_rows, clean, clear_labels, label_bytes, placements
 from kao.keys import handle_key
 from kao.layout import Grid, cell_spans, centre, chip_rects, grid_layout, grid_move
 
@@ -84,6 +84,12 @@ class TestTUIHelpers(unittest.TestCase):
         s = state(mode="normal")
         s, out = handle_key(s, ord("y"), 5)
         self.assertEqual(out, "yank")
+
+    def test_t_opens_tags_in_normal_only(self):
+        s, out = handle_key(state(mode="normal"), ord("t"), 5)
+        self.assertEqual(out, "tags")
+        s, out = handle_key(state(), ord("t"), 5)
+        self.assertEqual((s["query"], out), ("t", None))
 
     def test_q_returns_cancel(self):
         s = state(mode="normal")
@@ -218,6 +224,22 @@ class TestTUIHelpers(unittest.TestCase):
             b"<5,2>R       <5,4>abR<5,9>D\xe2\x94\x82R"
             b"<8,11>R       <8,14>S\xc3\xa9R<8,18>S\xe2\x94\x83R",
         )
+
+    def test_clear_labels_blanks_old_interiors(self):
+        import os
+
+        r, w = os.pipe()
+        saved = os.dup(1)
+        try:
+            os.dup2(w, 1)
+            clear_labels([(5, 1, 6, "ab", 2, False)], lambda y, x: b"<%d,%d>" % (y, x), (b"R", b"D", b"S"), (1, 7))
+            clear_labels([], lambda y, x: b"!", (b"R", b"D", b"S"), (1, 7))
+        finally:
+            os.dup2(saved, 1)
+            os.close(saved)
+            os.close(w)
+        self.assertEqual(os.read(r, 100), b"<5,2>R    <1,7>")
+        os.close(r)
 
     def test_clean_control_chars(self):
         self.assertEqual(clean("(\x1b[2J^_^\x9b)"), "(?[2J^_^?)")
