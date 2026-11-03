@@ -2,7 +2,7 @@
 
 ## 2026-10-26
 
-- Repo cloned from github.com/identityapproved/kao (README only).
+- Repo cloned from its GitHub origin (README only).
 - Initialized repo router structure; wrote architecture and task queue.
 - T1 complete: seed data and build step; 30 entries, 8 categories; tests pass.
 - T1b complete: kaomojidict import; data now 140 entries; misc 30/111 (27.0%).
