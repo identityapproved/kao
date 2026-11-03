@@ -43,7 +43,7 @@ class TestBuildData(unittest.TestCase):
         self.assertTrue({db.face(i) for i in range(db.count)} <= committed)
 
     def test_filters(self):
-        for face in ("(^_^)", "(T_T)", "(♡ω♡)", "☆(≧▽≦)☆", "✌︎(ᵔᗜᵔ)✌︎", "( ´∀｀)つ", "(╬ಠ益ಠ)", "(-_-) zzZZ", "(≖_≖ )NO"):
+        for face in ("(^_^)", "(T_T)", "(♡ω♡)", "☆(≧▽≦)☆", "(ﾟДﾟ)", "( ͡° ͜ʖ ͡°)", "( ´∀｀)つ", "(╬ಠ益ಠ)", "(-_-) zzZZ", "(≖_≖ )NO"):
             self.assertIsNone(build_data.reject_reason(face), face)
         for face, reason in (
             ("(🖤‿🖤)", "emoji"),
@@ -51,6 +51,13 @@ class TestBuildData(unittest.TestCase):
             ("(≧▽≦)✨", "emoji"),
             ("❤️", "emoji"),
             ("📝(｀・ω・´) 予定", "emoji"),
+            ("✌︎(ᵔᗜᵔ)✌︎", "ambiguous width"),
+            ("(ﾟロﾟ)", "ambiguous width"),
+            ("（ﾟДﾟ）", "ambiguous width"),
+            ("(๑╹ ᆺ ╹)", "ambiguous width"),
+            ("ദ്ദി(ᵔᗜᵔ)", "ambiguous width"),
+            ("(๑>؂•̀๑)", "ambiguous width"),
+            ("ⷨ(^_^)", "ambiguous width"),
             ("(˘▾˘) お母さん", "japanese phrase"),
             ("(✿◠‿◠) Mom thanks", "latin word"),
         ):

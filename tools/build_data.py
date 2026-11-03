@@ -35,11 +35,44 @@ def is_emoji(ch):
     return 0x2300 <= o <= 0x2BFF and unicodedata.east_asian_width(ch) == "W"
 
 
+# Widths that terminals disagree on: in tmux on foot one such face shifts the rest of its row.
+# tmux composes Hangul jamo/fillers and ZWJ sequences and widens emoji modifier bases.
+TMUX_WIDTH = ((0x1100, 0x11FF), (0xA960, 0xA97F), (0xD7B0, 0xD7FF), (0x3164, 0x3164), (0xFFA0, 0xFFA0),
+              (0x200D, 0x200D), (0x261D, 0x261D), (0x26F9, 0x26F9), (0x270C, 0x270D))
+
+
+def _attaches(ch):
+    # joins the previous character's grapheme cluster: zero-width marks and the halfwidth sound marks
+    return unicodedata.category(ch) in ("Mn", "Me", "Cf") or ch in "ﾞﾟ"
+
+
+def ambiguous_width(text):
+    if any(lo <= ord(ch) <= hi for ch in text for lo, hi in TMUX_WIDTH):
+        return True
+    # foot sizes spacing and prepended marks differently from wcwidth
+    if any(unicodedata.category(ch) == "Mc" or ch in PREPENDED_MARKS for ch in text):
+        return True
+    if _attaches(text[0]):
+        return True
+    # foot (graphemes) caps a cluster at 2 cells, e.g. a wide kana plus U+FF9F
+    i = 0
+    while i < len(text):
+        j = i + 1
+        while j < len(text) and _attaches(text[j]):
+            j += 1
+        if display_width(text[i:j]) > 2:
+            return True
+        i = j
+    return False
+
+
 def reject_reason(text):
     import re
 
     if any(is_emoji(ch) for ch in text):
         return "emoji"
+    if ambiguous_width(text):
+        return "ambiguous width"
     if re.search("[\u3040-\u30ff\u4e00-\u9fff]{3,}", text):
         return "japanese phrase"
     for m in re.finditer("[A-Za-z]{4,}", text):
