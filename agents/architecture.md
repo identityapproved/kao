@@ -10,7 +10,10 @@ kao/__init__.py          empty
 kao/__main__.py          argv parsing and dispatch (no argparse)
 kao/db.py                DB: views over the generated blobs (face(i), tags(i), ...); load() prefers _data_local
 kao/search.py            query parsing and ranking over the inverted index; pure, no I/O
-kao/tui.py               curses UI
+kao/tui.py               curses run loop only: search/layout caches, panes, status, outcomes
+kao/keys.py              handle_key (modal keys), cursor/scroll/category helpers; pure
+kao/layout.py            Grid packing, cell_spans, chip_rects, centre, grid_move; pure
+kao/draw.py              box_rows (pure), styles, put, box, chips: shared by panes, faces, tags
 kao/actions.py           clipboard via OSC 52 (no external programs)
 kao/serve.py             line protocol for Neovim
 kao/_data.py             GENERATED from data/kaomoji.json, committed
@@ -20,6 +23,7 @@ data/local/*.json        gitignored imports whose license is not settled (gboard
 tools/build_data.py      filters, merges and packs the data into the modules above, validates
 tools/import_<src>.py    one importer per upstream dataset
 tools/bench.sh           startup timing
+tools/probe_widths.py    run inside a terminal/tmux: prints faces whose real width differs from WIDTHS (DSR 6n)
 lua/kao/init.lua         Neovim picker (float + prompt)
 tools/nvim_check.lua     headless picker check (query, j/k/gg/G, accept, close)
 plugin/kao.lua           :Kao command
@@ -43,7 +47,7 @@ tests/test_*.py          unittest
 
 `tools/build_data.py` validates every file, then:
 
-- Drops faces that are not pure kaomoji (`reject_reason`), for every source: any emoji (U+FE0F, U+20E3, U+1F000-U+1FAFF, or an East Asian Wide character in U+2300-U+2BFF, i.e. emoji presentation such as stars, sparkles, coffee; text symbols like hearts, notes and stars stay), 3+ kana/kanji in a row (a Japanese phrase), or 4+ Latin letters in a row (a word; z-only runs like `zzZZ` stay). It prints the count per reason.
+- Drops faces that are not pure kaomoji (`reject_reason`), for every source: any emoji (U+FE0F, U+20E3, U+1F000-U+1FAFF, or an East Asian Wide character in U+2300-U+2BFF, i.e. emoji presentation such as stars, sparkles, coffee; text symbols like hearts, notes and stars stay), 3+ kana/kanji in a row (a Japanese phrase), or 4+ Latin letters in a row (a word; z-only runs like `zzZZ` stay). It also drops faces whose width terminals disagree on (`ambiguous_width`, ~1.5% of Gboard): tmux composes Hangul jamo/fillers and ZWJ and widens emoji modifier bases (U+261D, U+26F9, U+270C, U+270D); foot with graphemes caps a grapheme cluster at 2 cells (a wide char plus U+FF9F, Malayalam conjuncts) and sizes spacing marks (Mc) and prepended marks differently from wcwidth; a face starting with a combining mark is dropped too. In tmux on foot one such face shifted the rest of its grid row, which the TUI cannot repair because tmux redraws rows sequentially. It prints the count per reason.
 - Writes `kao/_data.py` from `data/kaomoji.json` only, so a commit never carries local data, and `kao/_data_local.py` from that file plus every `data/local/*.json`, merged by face text (tags and sources unioned, the first category kept). Without local files a stale `_data_local.py` is deleted.
 
 Both modules hold only `bytes`, so loading them is a near-memcpy unmarshal (38k entries: ~8 ms on this host, mostly page faults; a tuple-of-tuples module took ~96 ms):
@@ -91,7 +95,11 @@ The build fails (non-zero exit, message naming the entry) on: empty text, duplic
 ## TUI (`kao/tui.py`)
 
 - `curses.wrapper`; `curses.set_escdelay(25)`; `curses.use_default_colors()`.
-- Row 0: query prompt. Rows 1..h-2: faces only (no tags) in a grid that fills the window: `grid_layout` uses equal cells as wide as the median result width (from the precomputed widths), separated by a 3-wide gap with a dim `│` in the middle before each face that does not start a row, and packs results row by row in search order; a wider face spans as many cells as it needs, so no face is cut. `cell_spans` stretches the cells so the grid reaches both screen edges, and `face_x` centres each face in its slot (between separators or a separator and the screen edge). Last row: status (`-- MODE --  N matches  cat:<filter>`).
+- Boxed look (lazygit/rmpc style), square corners `┌┐└┘─│`. Rows 0-2: `search` pane with the `> query` prompt. Rows 3..h-2: results pane titled `<N> kaomoji  cat:<filter>`. Last row: status (`-- MODE --`, a pending prefix, or a yank/error message). The focused pane (search in INSERT, results in NORMAL) uses the selected style.
+- Every face is a chip: its own 3-row box, label centred. `Grid(widths, inner_width, gap=0, pad=4)` uses equal cells of median width + pad and packs results row by row in search order; a wider face spans as many cells as it needs, so nothing is cut. `cell_spans` stretches the cells to the pane edges; `chip_rects` gives (index, row, x, width) for the rows on screen. One grid row is 3 screen rows, so a page is `(h - 6) // 3` grid rows.
+- The selected chip has heavy borders `┏┓┗┛━┃` and the selected style: `A_BOLD` plus one colour pair (ANSI green slot on the default background, so the terminal theme decides the colour); without colours, bold only. Other borders are `A_DIM`.
+- `draw.chips(win, top, left, rects, cursor, attrs)` draws only the boxes; labels come from `draw.placements(top, left, rects, label, cursor)` with `label(i) -> (text, width)`, so tags (or anything else) render as the same chips; new boxed widgets use `draw.box`, not their own line drawing.
+- Labels never go through ncurses: terminals disagree with ncurses on some faces' widths (combining marks, U+FE0E with tmux `variation-selector-always-wide`), and ncurses moves relatively along a row, so one face shifted every border after it. After `refresh()`, `draw.write_labels` writes each label with terminfo `cup` (absolute), blanks the box inside first, resends the right border, and returns the cursor to where ncurses believes it is; `stdscr.idcok(False)` keeps ncurses from shifting text it does not know about. Control characters in faces are replaced by `?` before the raw write. Without `cup` labels fall back to `addstr`.
 - Modal, vim-style. Starts in INSERT mode (query editing); the mode is shown at the left of the status line (`-- INSERT --` / `-- NORMAL --`).
 - INSERT is for searching only: printable chars (hjkl included) edit the query; Backspace; Ctrl-W deletes the previous word; Ctrl-U clears the query; Enter selects the highlighted face; Esc switches to NORMAL; Ctrl-C cancels. No movement keys in INSERT.
 - NORMAL keys: `h`/`j`/`k`/`l` and Left/Down/Up/Right move left/down/up/right in the grid (`h`/`l` stay within the row; `j`/`k` go to the face covering the same cell in the next row, else the last face starting left of it); `gg` top, `G` bottom; Ctrl-D/Ctrl-U half page down/up and Ctrl-F/Ctrl-B, PgDn/PgUp a full page, counted in grid rows; `i`, `a`, `/` back to INSERT (`/` also clears the query); `x` clears the query; `]c`/`[c` next/previous category filter (none -> each of `CATEGORIES`); `r` jumps to a random entry; Enter selects; `y` yanks (OSC 52) and quits; `Y` yanks and stays open with "yanked <face>" on the status line; `q`, Esc, Ctrl-C cancel (exit 1).

@@ -30,7 +30,7 @@ Exit codes: 0 ok, 1 no match or cancelled, 2 usage error.
 
 ## Keys
 
-The TUI shows only the faces, in a grid that fills the window; wide faces take several cells instead of being cut. It starts in INSERT mode, which is for searching only, so h / j / k / l type letters there.
+The TUI shows a search pane and a results pane with only the faces, each in its own box, in a grid that fills the window; wide faces take several cells instead of being cut. The selected face has a heavy, coloured box (colour from your terminal theme). It starts in INSERT mode, which is for searching only, so h / j / k / l type letters there.
 
 INSERT mode:
 
@@ -93,7 +93,7 @@ python3 tools/import_gboard.py ~/downloads/kaomojis-gboard.txt
 python3 tools/build_data.py
 ```
 
-The build keeps kaomoji only: it drops faces containing emoji, Japanese phrases (3+ kana/kanji in a row) or Latin words (4+ letters), and prints how many it dropped.
+The build keeps kaomoji only: it drops faces containing emoji, Japanese phrases (3+ kana/kanji in a row) or Latin words (4+ letters), plus faces whose width terminals disagree on (they would shift the grid), and prints how many it dropped. To check another terminal, run `python3 tools/probe_widths.py > mismatches.tsv` inside it; it lists faces whose real width differs.
 
 Run the tests:
 

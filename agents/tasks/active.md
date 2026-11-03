@@ -64,6 +64,11 @@ Work the first unchecked task only. One task per session. Read `agents/architect
   - Usage, keys (both modes, table), install (`ln -s ~/github/kao/bin/kao ~/.local/bin/kao`), lazy.nvim spec, runtime deps (python3 >= 3.11 and a terminal with OSC 52; nothing else; tmux needs `set -g set-clipboard on`), data sources and attribution.
   - Check: every command in the README runs as written.
 
+- [x] T13 boxed TUI and module split
+  - Panes (search, results) and every face in its own square box; selected face heavy box + terminal palette colour; focused pane highlighted.
+  - Split `kao/tui.py` into `keys.py` (handle_key), `layout.py` (Grid with `pad`, cell_spans, chip_rects, centre, grid_move) and `draw.py` (box_rows, styles, box, chips), generic over label/width so tags reuse it.
+  - Check: unittest passes; importtime clean; nvim check ok; the user runs `bin/kao` and `bin/kao happy` and checks panes, chips, selection colour, movement, resize.
+
 - [ ] T11 help popup on `?`
   - In NORMAL mode, `?` opens a centered popup listing every key of both modes (from the TUI key section of architecture.md); any key closes it and returns to the grid. In INSERT `?` stays a query char.
   - Add `?` to the NORMAL keys in architecture.md and the README keys table.
