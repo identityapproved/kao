@@ -58,6 +58,7 @@ class TestBuildData(unittest.TestCase):
             ("ദ്ദി(ᵔᗜᵔ)", "ambiguous width"),
             ("(๑>؂•̀๑)", "ambiguous width"),
             ("ⷨ(^_^)", "ambiguous width"),
+            ("(\u197a ᵕ \u197a)", "unassigned"),
             ("(˘▾˘) お母さん", "japanese phrase"),
             ("(✿◠‿◠) Mom thanks", "latin word"),
         ):

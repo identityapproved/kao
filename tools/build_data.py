@@ -73,6 +73,9 @@ def reject_reason(text):
         return "emoji"
     if ambiguous_width(text):
         return "ambiguous width"
+    # unassigned code points: no font has a glyph, wcwidth returns -1
+    if any(unicodedata.category(ch) == "Cn" for ch in text):
+        return "unassigned"
     if re.search("[\u3040-\u30ff\u4e00-\u9fff]{3,}", text):
         return "japanese phrase"
     for m in re.finditer("[A-Za-z]{4,}", text):
