@@ -12,6 +12,31 @@ ln -s ~/github/kao/bin/kao ~/.local/bin/kao
 
 Runtime dependencies: Python 3.11 or newer and a terminal that supports OSC 52 clipboard writes. Nothing else is required.
 
+### Fonts
+
+Faces mix many scripts and symbols, so a single coding font is not enough: missing glyphs show as boxes (tofu). Use your usual monospace font and let fontconfig fall back to fonts that cover the rest:
+
+- Noto fonts (Noto Sans, Noto Sans Symbols, Symbols 2, Math and the script families): Latin, Greek, Cyrillic, Indic, Thai, Lao, Tibetan, Canadian syllabics, math and symbol characters.
+- A CJK font, needed for kana and especially halfwidth katakana (`ﾉ`, `ﾟ`, `ｰ`), which appear in about a fifth of the faces: Noto Sans CJK, or Sarasa Gothic / Sarasa Term (CJK built on Iosevka, so its cells line up with Iosevka terminals; much larger).
+
+| Distribution | Packages |
+| --- | --- |
+| Void | `noto-fonts-ttf noto-fonts-cjk-sans` (optional: `font-sarasa-gothic`) |
+| Arch | `noto-fonts noto-fonts-cjk` |
+| Debian, Ubuntu | `fonts-noto-core fonts-noto-cjk` |
+
+Check that a fallback covers halfwidth katakana (prints at least one family):
+
+```sh
+fc-list ':charset=ff89' family
+```
+
+Some terminals use an explicit fallback list instead of, or before, fontconfig's; in foot, for example:
+
+```ini
+font=IosevkaTerm Nerd Font Mono:size=10,Noto Sans Mono CJK JP:size=10
+```
+
 ## Usage
 
 ```sh
@@ -52,12 +77,15 @@ NORMAL mode:
 - x clears the query
 - ]c / [c next / previous category filter
 - r random entry
+- t opens the tag list
 - Enter selects
 - y yanks (OSC 52) and quits
 - Y yanks (OSC 52) and stays open
 - q, Esc, Ctrl-C cancel
 
 A pending `g`, `]`, or `[` is shown on the status line.
+
+Tag list (`t`): the results pane shows every tag as a box with its face count, most used first, and the status line reads `-- TAGS INSERT --`. Typing filters the tags (prefix matches first); the INSERT and NORMAL keys above move and edit the same way. Enter replaces the query with `tag:<word>` and returns to the faces in NORMAL mode; q or Esc in NORMAL returns without changing the query; Ctrl-C quits.
 
 Inside tmux (`$TMUX` set) kao sends the sequence only through tmux passthrough, which needs `set -g allow-passthrough on`.
 

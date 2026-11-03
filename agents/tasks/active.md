@@ -75,8 +75,7 @@ Work the first unchecked task only. One task per session. Read `agents/architect
   - Keep the help text and popup geometry in plain functions; `handle_key` returns a new outcome (e.g. "help") or sets a state flag. Test in `tests/test_tui.py`: `?` in NORMAL opens help, next key closes it without acting, `?` in INSERT appends to the query.
   - Check: unittest passes; the user presses `?` in NORMAL, then any key, and tries a small terminal.
 
-- [ ] T12 tag list key
-  - A NORMAL-mode key `t` opens a popup listing all available tags (`WORDS`), scrollable with `j`/`k`, `gg`/`G`, Ctrl-D/U; Enter puts `tag:<word>` in the query and returns to the grid; `q`/Esc close it.
-  - Add the key to architecture.md, the README keys table and the T11 help text.
-  - Keep list state and scrolling in plain functions and test them in `tests/test_tui.py`; reading `WORDS` must not slow startup (load it only when the popup opens).
-  - Check: unittest passes; `tools/bench.sh` still within budget; the user opens the tag list, scrolls, picks a tag and sees the filtered grid.
+- [x] T12 tag view (built as a view on the chip grid instead of a popup list, user's choice 2026-11-03)
+  - NORMAL `t` swaps the results pane to tag chips (`<word> <count>`, most used first); typing filters (prefix first); same movement keys; Enter replaces the query with `tag:<word>` and returns to faces in NORMAL; `q`/Esc back, Ctrl-C quits. Details in architecture.md.
+  - `search.search_tags`, `db.tag_count`, `t` in `handle_key`; `WORDS` decoded only when the view opens. T11 help text must list `t`.
+  - Check: unittest passes; the user opens the tag list, filters, picks a tag and sees the filtered grid.

@@ -3,7 +3,7 @@
 Current focus:
 
 - All tasks T1-T10 complete and reviewed by Claude Code (2026-10-26). Next work comes from `agents/tasks/backlog.md`.
-- T13 boxed TUI done (2026-11-03): panes, face chips, modules keys/layout/draw. Row drift in tmux on foot fixed by dropping faces with terminal-dependent width (`ambiguous_width`); `tools/probe_widths.py` reports 0 mismatches in both. Next: T11 help popup, T12 tag list (render tags with `draw.chips`).
+- T13 boxed TUI done (2026-11-03): panes, face chips, modules keys/layout/draw. Row drift in tmux on foot fixed by dropping faces with terminal-dependent width (`ambiguous_width`); `tools/probe_widths.py` reports 0 mismatches in both. T12 tag view done the same day (`t`). Next: T11 help popup (list `t`).
 - Local library expansion done (2026-10-27): ~38k Gboard kaomoji in gitignored `data/local/` + `kao/_data_local.py`; committing waits on the source license (backlog).
 
 Blocked:
@@ -12,6 +12,7 @@ Blocked:
 
 Waiting on the user (cannot be checked headless):
 
+- After T12: `t` in NORMAL opens tag chips by count; typing filters; hjkl/gg/G/Ctrl-D move; Enter shows `tag:<word>` faces in NORMAL; `q`/Esc from tag NORMAL returns with the old query; Ctrl-C quits; no stale labels when the result count shrinks.
 - After T13: `bin/kao`, `bin/kao happy`: panes and boxed faces render, the selected face has a heavy green-slot box and follows h/j/k/l, gg/G, Ctrl-D/U/F/B; the focused pane switches with Esc/i; wide faces span cells; resize small and wide; `bin/kao | cat`.
 - After T10: TUI modes and keys per architecture.md, `y` puts the face on the clipboard via OSC 52, `bin/kao | cat` still draws on the terminal.
 - Neovim after T10: `{ dir = "~/github/kao" }` in lazy.nvim, then `:Kao` from normal and insert mode, insert-mode movement, `<Esc>` to normal, `j`/`k`/`gg`/`G`, `<CR>` inserts, `q` closes. Headless check passed: `:Kao` fills the results float and leaves no serve process.

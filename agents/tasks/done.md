@@ -13,3 +13,4 @@
 - 2026-10-26 T10: modal TUI handle_key, OSC 52 y/Y, Neovim picker keys; checks pass.
 - 2026-10-26 T8: README written and commands verified.
 - 2026-11-03 T13: boxed panes and face chips; tui split into keys/layout/draw; tests pass.
+- 2026-11-03 T12: tag view on the chip grid (`t`), search_tags, stale label clearing; tests pass.
