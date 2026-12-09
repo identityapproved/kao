@@ -44,14 +44,22 @@ kao                 # open the TUI
 kao cat             # open the TUI with a prefilled query
 kao --random        # print one random face
 kao --random happy  # print one random happy face
+kao -n 5 tag:happy  # print the top 5 matches, one per line, no TUI
+kao --random -n 3 cat:sad  # print 3 distinct random sad faces
+kao -n 10 --max-width 10 tag:thanks  # top 10 faces at most 10 cells wide
 kao list            # print tags<TAB>category<TAB>face
 kao --json happy    # print a JSON array of matches (limit 50)
+kao --json -n 10 love      # same, limit 10
+kao --tags -n 20    # print the 20 most used tags as word<TAB>count
+kao --tags ca       # tags containing "ca", prefix matches first
 kao --serve         # Neovim protocol on stdin/stdout
 kao --help
 kao --version
 ```
 
 Exit codes: 0 ok, 1 no match or cancelled, 2 usage error.
+
+`-n N` and `--max-width N` may go anywhere in the arguments (`-n5`, `--max-width=10` work too); `--max-width` applies to `-n`, `--random` and `--json` and skips long faces with trailing text or sparkle trails. Everything except the TUI prints plain lines, so scripts and coding agents can call kao directly: `kao --tags` to find a tag, then `kao -n 10 tag:<word>` or `kao --random tag:<word>`.
 
 ## Keys
 
