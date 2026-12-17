@@ -4,6 +4,7 @@ Current focus:
 
 - All tasks T1-T10 complete and reviewed by Claude Code (2026-10-26). Next work comes from `agents/tasks/backlog.md`.
 - T13 boxed TUI done (2026-11-03): panes, face chips, modules keys/layout/draw. Row drift in tmux on foot fixed by dropping faces with terminal-dependent width (`ambiguous_width`); `tools/probe_widths.py` reports 0 mismatches in both. T12 tag view done the same day (`t`). Next: T11 help popup (list `t`).
+- T14 CLI for agents done (2026-12-09): `kao -n N <query>`, `--random -n N`, `--json -n N`, `--tags`; T15 `--max-width N` the same day. Open: collab skill Kaomojis queries should use `--max-width` (agentsdots repo). Next: T11 help popup.
 - Local library expansion done (2026-10-27): ~38k Gboard kaomoji in gitignored `data/local/` + `kao/_data_local.py`; committing waits on the source license (backlog).
 
 Blocked:

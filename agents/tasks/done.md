@@ -14,3 +14,5 @@
 - 2026-10-26 T8: README written and commands verified.
 - 2026-11-03 T13: boxed panes and face chips; tui split into keys/layout/draw; tests pass.
 - 2026-11-03 T12: tag view on the chip grid (`t`), search_tags, stale label clearing; tests pass.
+- 2026-12-09 T14: CLI `-n N`, `--random -n`, `--json -n`, `--tags` for agents; tests pass.
+- 2026-12-09 T15: CLI `--max-width N` for `-n`, `--random`, `--json`; tests pass.

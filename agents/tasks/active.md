@@ -69,6 +69,16 @@ Work the first unchecked task only. One task per session. Read `agents/architect
   - Split `kao/tui.py` into `keys.py` (handle_key), `layout.py` (Grid with `pad`, cell_spans, chip_rects, centre, grid_move) and `draw.py` (box_rows, styles, box, chips), generic over label/width so tags reuse it.
   - Check: unittest passes; importtime clean; nvim check ok; the user runs `bin/kao` and `bin/kao happy` and checks panes, chips, selection colour, movement, resize.
 
+- [x] T14 non-interactive CLI for agents (user request 2026-12-09)
+  - `-n N` anywhere in argv: plain `kao -n N <query>` prints the top N matches; `--random -n N` prints N distinct random matches; `--json -n N` sets the limit; `--tags [-n N] [query]` prints `word<TAB>count`.
+  - Tests in `tests/test_cli.py`; README Usage and architecture.md CLI section updated.
+  - Check: unittest passes; importtime grep from T3 clean for `-n 5 happy`.
+
+- [x] T15 `--max-width N` for the non-interactive CLI (from backlog, user request 2026-12-09)
+  - Keeps faces whose `WIDTHS` entry is at most N for `-n`, `--random`, `--json`; anywhere in argv; `--max-width=N` too. Use: agents picking a short face for a GitHub comment (`kao -n 10 --max-width 10 tag:thanks`). Maybe later `--plain`.
+  - Tests in `tests/test_cli.py`; README Usage and architecture.md CLI section updated.
+  - Open: point the `collab` skill's Kaomojis queries at it (`~/stora/agentsdots/skills/collab/SKILL.md`), separate repo.
+
 - [ ] T11 help popup on `?`
   - In NORMAL mode, `?` opens a centered popup listing every key of both modes (from the TUI key section of architecture.md); any key closes it and returns to the grid. In INSERT `?` stays a query char.
   - Add `?` to the NORMAL keys in architecture.md and the README keys table.

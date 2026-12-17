@@ -85,12 +85,16 @@ The build fails (non-zero exit, message naming the entry) on: empty text, duplic
 
 - `kao` - TUI
 - `kao <query...>` - TUI with the query prefilled
-- `kao --random [query...]` - print one random matching face; random index from `int.from_bytes(os.urandom(4))`, not the `random` module
+- `kao -n N [query...]` - print the top N ranked matches, one face per line, no TUI
+- `kao --random [-n N] [query...]` - print N (default 1) distinct random matching faces; randomness from `/dev/urandom` (partial Fisher-Yates for N > 1), not the `random` module
 - `kao list` - print `tags<TAB>category<TAB>face` lines
-- `kao --json <query...>` - print a JSON array of `{"text", "tags", "category"}` (limit 50)
+- `kao --json [-n N] <query...>` - print a JSON array of `{"text", "tags", "category"}` (limit N, default 50)
+- `kao --tags [-n N] [query...]` - print `word<TAB>count` from `search.search_tags` (most used first; with a query, prefix matches first)
+- `--max-width N` (or `--max-width=N`) keeps only faces whose `WIDTHS` entry is at most N, before `-n` cuts; it applies to `-n`, `--random`, `--json` and alone implies plain output of all narrow matches; rejected for `--tags` and the commands below.
+- `-n N` (or `-nN`) may appear anywhere; N must be a positive integer, else exit 2; it is rejected for `list`, `--serve`, `--help`, `--version`. Plain-line output exists for scripts and coding agents.
 - `kao --serve` - Neovim protocol, see below
 - `kao -h` / `--help`, `kao --version`
-- Exit codes: 0 ok, 1 no match / cancelled, 2 usage error.
+- Exit codes: 0 ok, 1 no match / cancelled, 2 usage error (`--json` prints `[]` with 0).
 
 ## TUI (`kao/tui.py`)
 
