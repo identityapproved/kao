@@ -79,7 +79,7 @@ Work the first unchecked task only. One task per session. Read `agents/architect
   - Tests in `tests/test_cli.py`; README Usage and architecture.md CLI section updated.
   - Open: point the `collab` skill's Kaomojis queries at it (`~/stora/agentsdots/skills/collab/SKILL.md`), separate repo.
 
-- [ ] T11 help popup on `?`
+- [x] T11 help popup on `?`
   - In NORMAL mode, `?` opens a centered popup listing every key of both modes (from the TUI key section of architecture.md); any key closes it and returns to the grid. In INSERT `?` stays a query char.
   - Add `?` to the NORMAL keys in architecture.md and the README keys table.
   - Keep the help text and popup geometry in plain functions; `handle_key` returns a new outcome (e.g. "help") or sets a state flag. Test in `tests/test_tui.py`: `?` in NORMAL opens help, next key closes it without acting, `?` in INSERT appends to the query.

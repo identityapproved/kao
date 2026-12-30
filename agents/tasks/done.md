@@ -16,3 +16,4 @@
 - 2026-11-03 T12: tag view on the chip grid (`t`), search_tags, stale label clearing; tests pass.
 - 2026-12-09 T14: CLI `-n N`, `--random -n`, `--json -n`, `--tags` for agents; tests pass.
 - 2026-12-09 T15: CLI `--max-width N` for `-n`, `--random`, `--json`; tests pass.
+- 2026-12-30 T11: help popup on `?` (NORMAL, both views), `state["help"]` eats the next key; tests pass.
