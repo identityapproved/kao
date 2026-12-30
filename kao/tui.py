@@ -13,8 +13,8 @@ def run(initial_query="", db=None):
     import curses
 
     from kao import actions, draw
-    from kao.keys import adjust_scroll, clamp_cursor, handle_key
-    from kao.layout import Grid, cell_spans, chip_rects
+    from kao.keys import adjust_scroll, clamp_cursor, handle_key, help_lines
+    from kao.layout import Grid, cell_spans, chip_rects, popup_rect
     from kao.search import search, search_tags
 
     result = {"text": "", "yanked": False}
@@ -44,6 +44,7 @@ def run(initial_query="", db=None):
         name = "faces"
         category = None
         pending = ""
+        help_open = False
         message = ""
         yanked_stay_message = ""
 
@@ -110,11 +111,20 @@ def run(initial_query="", db=None):
             if pending:
                 mode_label = mode_label + " " + pending
             status = yanked_stay_message or message or mode_label
+            places = draw.placements(4, 1, rects, label, cursor)
+            if help_open:
+                # raw labels would paint over the popup, so none go out while it is open
+                places = []
+                lines = help_lines()
+                py, px, ph, pw = popup_rect(h, w, lines)
+                draw.box(stdscr, py, px, ph, pw, selected, title="keys")
+                for k, text in enumerate(lines[: ph - 2]):
+                    draw.put(stdscr, py + 1 + k, px + 2, text[: max(pw - 4, 0)])
+                status = "-- HELP -- any key closes"
             yanked_stay_message = ""
             message = ""
             draw.put(stdscr, h - 1, 0, status[: max(0, w - 1)])
             stdscr.move(min(1, h - 1), min(len(query) + 4, w - 1))
-            places = draw.placements(4, 1, rects, label, cursor)
             # a resize repaints the whole screen; otherwise blank labels whose chips moved or went away
             if shown_size == (h, w) and [p[:3] for p in shown] != [p[:3] for p in places]:
                 draw.clear_labels(shown, cup, codes, shown_at)
@@ -133,10 +143,12 @@ def run(initial_query="", db=None):
                 "count": len(results),
                 "categories": categories if faces else (),
                 "pos": grid.pos,
+                "help": help_open,
             }
             state, outcome = handle_key(state, key, visible)
             view.update(mode=state["mode"], query=state["query"], cursor=state["cursor"])
             pending = state["pending"]
+            help_open = state.get("help", False)
 
             if not faces:
                 if outcome == "select" and results:

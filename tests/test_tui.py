@@ -1,8 +1,8 @@
 import unittest
 
 from kao.draw import box_rows, clean, clear_labels, label_bytes, placements
-from kao.keys import handle_key
-from kao.layout import Grid, cell_spans, centre, chip_rects, grid_layout, grid_move
+from kao.keys import KEY_RESIZE, handle_key, help_lines
+from kao.layout import Grid, cell_spans, centre, chip_rects, grid_layout, grid_move, popup_rect
 
 
 def state(**kw):
@@ -90,6 +90,33 @@ class TestTUIHelpers(unittest.TestCase):
         self.assertEqual(out, "tags")
         s, out = handle_key(state(), ord("t"), 5)
         self.assertEqual((s["query"], out), ("t", None))
+
+    def test_help_opens_in_normal_and_next_key_closes(self):
+        s, out = handle_key(state(mode="normal", cursor=3), ord("?"), 5)
+        self.assertEqual((s["help"], out), (True, None))
+        s, out = handle_key(s, KEY_RESIZE, 5)
+        self.assertTrue(s["help"])
+        # q would cancel and j would move; with help open they only close it
+        s, out = handle_key(s, ord("q"), 5)
+        self.assertEqual((s["help"], out, s["cursor"]), (False, None, 3))
+        s, out = handle_key(state(mode="normal", cursor=3, help=True), ord("j"), 5)
+        self.assertEqual((s["help"], out, s["cursor"], s["mode"]), (False, None, 3, "normal"))
+
+    def test_help_question_mark_in_insert_is_query(self):
+        s, out = handle_key(state(query="a"), ord("?"), 5)
+        self.assertEqual((s["query"], out, s.get("help", False)), ("a?", None, False))
+
+    def test_help_lines_list_every_normal_key(self):
+        text = "\n".join(help_lines())
+        for k in ("INSERT", "NORMAL", "C-w", "gg", "C-d", "]c", "t", "y Y", "?", "q Esc C-c"):
+            self.assertIn(k, text)
+
+    def test_popup_rect_centres_and_clips(self):
+        lines = ["x" * 10] * 4
+        self.assertEqual(popup_rect(24, 80, lines), (8, 33, 6, 14))
+        y, x, ph, pw = popup_rect(5, 8, lines)
+        self.assertEqual((ph, pw), (4, 8))
+        self.assertTrue(y >= 0 and x >= 0 and y + ph <= 5)
 
     def test_q_returns_cancel(self):
         s = state(mode="normal")

@@ -86,6 +86,7 @@ NORMAL mode:
 - ]c / [c next / previous category filter
 - r random entry
 - t opens the tag list
+- ? shows a popup with every key; any key closes it
 - Enter selects
 - y yanks (OSC 52) and quits
 - Y yanks (OSC 52) and stays open

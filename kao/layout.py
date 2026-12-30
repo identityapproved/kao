@@ -58,6 +58,13 @@ def centre(x, width, item_width):
     return x + max((width - item_width) // 2, 0)
 
 
+def popup_rect(h, w, lines):
+    # (y, x, height, width) of a box centred over an h x w screen holding `lines`, clipped to fit
+    height = min(len(lines) + 2, max(h - 1, 2))
+    width = min(max((len(t) for t in lines), default=0) + 4, w)
+    return max((h - 1 - height) // 2, 0), max((w - width) // 2, 0), height, width
+
+
 def chip_rects(grid, cells, scroll, rows):
     # (index, screen row offset, x, width) of every item in grid rows scroll..scroll+rows-1
     pos, starts = grid.pos, grid.starts

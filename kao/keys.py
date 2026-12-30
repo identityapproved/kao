@@ -8,6 +8,35 @@ KEY_PPAGE = 339
 KEY_ENTER = 343
 KEY_RESIZE = 410
 
+# (keys, action) rows for the `?` popup; a None action is a section heading
+HELP = (
+    ("INSERT", None),
+    ("type", "edit the query"),
+    ("BS C-w C-u", "delete char / word / all"),
+    ("Enter", "select"),
+    ("Esc", "NORMAL mode"),
+    ("C-c", "cancel"),
+    ("NORMAL", None),
+    ("hjkl arrows", "move"),
+    ("gg G", "top / bottom"),
+    ("C-d C-u", "half page down / up"),
+    ("C-f C-b PgDn PgUp", "page down / up"),
+    ("i a /", "INSERT (/ clears query)"),
+    ("x", "clear query"),
+    ("]c [c", "next / prev category"),
+    ("r", "random entry"),
+    ("t", "tag list"),
+    ("Enter", "select"),
+    ("y Y", "yank and quit / stay"),
+    ("q Esc C-c", "cancel"),
+    ("?", "this help"),
+)
+
+
+def help_lines():
+    width = max(len(k) for k, a in HELP if a)
+    return [k if a is None else "  %-*s  %s" % (width, k, a) for k, a in HELP]
+
 
 def clamp_cursor(position, count):
     if count <= 0 or position < 0:
@@ -58,6 +87,11 @@ def handle_key(state, key, page):
     cursor = state.get("cursor", 0)
     category = state.get("category", None)
     pending = state.get("pending", "")
+    if state.get("help"):
+        # the help popup eats the next key; a resize only redraws it
+        if key != KEY_RESIZE:
+            state["help"] = False
+        return state, None
     count = state["count"]
     categories = state["categories"]
     pos = state.get("pos") or [(i, 0, 1) for i in range(count)]
@@ -163,6 +197,8 @@ def handle_key(state, key, page):
         pending = ""
     elif key == ord("t"):
         outcome = "tags"
+    elif key == ord("?"):
+        state["help"] = True
     elif key == ord("r"):
         if count > 0:
             cursor = int.from_bytes(os.urandom(4), "big") % count
